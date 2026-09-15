@@ -1,6 +1,7 @@
 ## Example output
 
-```Training the model: 
+```
+Training the model: 
 0 : loss:  2.8613174175376854
 100 : loss:  0.2618610658655056
 200 : loss:  0.08567822796498681
