@@ -1,53 +1,61 @@
-## Example output
+# gategrad
 
+Small neural networks that learn all seven basic logic gates, trained with a scalar autograd engine in pure Python. No NumPy, no PyTorch.
+
+The engine and network classes closely follow Andrej Karpathy's [micrograd](https://github.com/karpathy/micrograd). I made this project to understand backpropagation by working through it one scalar at a time.
+
+## What it does
+
+NOT, AND, OR, NAND, NOR, XOR and XNOR each get their own network with its own weights. Each network is trained on its gate's truth table, then checked against it.
+
+## Run it
+
+You only need Python 3.
+
+```bash
+git clone https://github.com/gitdorah/gategrad.git
+cd gategrad
+python3 gategrad.py
 ```
-Training the model: 
-0 : loss:  2.8613174175376854
-100 : loss:  0.2618610658655056
-200 : loss:  0.08567822796498681
-300 : loss:  0.034531778149870115
-400 : loss:  0.016034372574765195
-500 : loss:  0.007056376341010973
-600 : loss:  0.0029658304384593943
-700 : loss:  0.0012110581643115812
-800 : loss:  0.00048124756043431893
-900 : loss:  0.0001886242919228779
-1000 : loss:  7.345835012240824e-05
-1100 : loss:  2.8408413024395128e-05
-1200 : loss:  1.093912878808025e-05
-1300 : loss:  4.201204082555503e-06
-1400 : loss:  1.6107992245697993e-06
 
-not
-1 -->  0.00021855740873688578
-0 -->  1.0003982044934825
-nand
-[0, 0] --> 1.0003982044934825
-[0, 1] --> 0.9993785811767547
-[1, 0] --> 0.999844153878338
-[1, 1] --> 0.00021855740873688578
-and
-[0, 0] --> -0.0003096403687843363
-[0, 1] --> 0.0010428375128543887
-[1, 0] --> 0.0004252792726142651
-[1, 1] --> 1.0003385195727863
-or
-[0, 0] --> -0.0003096403687843363
-[0, 1] --> 0.9994356678710994
-[1, 0] --> 0.9990298795846979
-[1, 1] --> 1.0003385195727863
-nor
-[0, 0] --> 1.0002260616610974
-[0, 1] --> 0.0009671149492660458
-[1, 0] --> 0.0015053722379944068
-[1, 1] --> -0.00023047139158971497
-xor
-[0, 0] --> 0.0010634061621959123
-[0, 1] --> 0.9989802827212712
-[1, 0] --> 0.9991435280546103
-[1, 1] --> 0.0009268313723800325
-xnor
-[0, 0] --> 1.000107803390974
-[0, 1] --> 0.001571159926136434
-[1, 0] --> 0.0013546233885743941
-[1, 1] --> 1.0001451000241397
+The script prints the loss during training, then each network's output for every input.
+
+## How it works
+
+1. **Forward pass:** the network computes an output for every row of the truth table. Each operation is recorded in a graph of `Value` objects.
+2. **Loss:** the squared errors are summed over all rows.
+3. **Backward pass:** `backward()` walks the graph in reverse topological order and uses the chain rule to find the gradient of every weight and bias.
+4. **Update:** gradient descent moves each parameter a small step against its gradient.
+
+Each network has one hidden layer of 8 ReLU neurons and a single linear output.
+
+## Why XOR and XNOR are harder
+
+| A | B | AND | XOR |
+|---|---|-----|-----|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 |
+| 1 | 0 | 0 | 1 |
+| 1 | 1 | 1 | 0 |
+
+Plot the inputs as points on a square. For AND, one straight line separates the 1s from the 0s. For XOR, the 1s sit on opposite corners, so no single line works. XNOR has the same problem.
+
+A model without a hidden layer can only draw one line. The hidden ReLU layer lets the network bend that boundary, which is what makes XOR and XNOR learnable.
+
+## Files
+
+| File | Purpose |
+|------|---------|
+| `engine.py` | `Value` class with automatic differentiation |
+| `nn.py` | `Neuron`, `Layer` and `MLP` classes |
+| `training.py` | Gradient descent training loop |
+| `gategrad.py` | Trains and tests all seven gates |
+
+## Limitations
+
+- It works on one scalar at a time, so it is slow and meant for learning.
+- Training depends on the random starting weights. With an unlucky seed, ReLU neurons can get stuck at zero and a gate may not converge. The seed is set in `nn.py`.
+
+## Credits
+
+Based on [micrograd](https://github.com/karpathy/micrograd) by Andrej Karpathy, released under the MIT licence.
